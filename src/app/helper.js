@@ -62,13 +62,14 @@ export function initVec3(v)
  * Flattens the nested `VolumeMedia` data structure into separate arrays. These arrays
  * are used to create uniform buffers for the GPU.
  * @param {*} volumeMedia nested VolumeMedia data structure
- * @returns object with arrays (vm, tf, shd, params, lights)
+ * @returns object with arrays (vm, tf, shd, cr, params, lights)
  */
 export function flattenVolumeMedia(volumeMedia)
 {
   let vm = [];
   let tf = [];
   let shd = [];
+  let cr = [];
   let params = [];
   let lights = [];
 
@@ -80,6 +81,7 @@ export function flattenVolumeMedia(volumeMedia)
     for (const s of medium.shading)
     {
       shd.push(s);
+      cr.push(s.colorRamp);
       params.push(s.parameters);
 
       for (const light of s.lights)
@@ -93,6 +95,7 @@ export function flattenVolumeMedia(volumeMedia)
     vm,
     tf,
     shd,
+    cr,
     params,
     lights,
   };

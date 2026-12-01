@@ -74,6 +74,30 @@ export function createLightsUniformBlock(flatLights)
 }
 
 /**
+ * Creates a GPU-compatible object with color ramp colors data.
+ * @param {*} flatColorRamps array of all color ramps
+ * @returns color ramps uniform buffer object
+ */
+export function createColorRampsUniformBlock(flatColorRamps)
+{
+  const cr = {
+    array: [],
+  };
+
+  for (const colorRamp of flatColorRamps)
+  {
+    let ramp = {};
+    for (const [key, color] of Object.entries(colorRamp))
+    {
+      ramp[key] = color.vec;
+    }
+    cr.array.push(ramp);
+  }
+
+  return cr;
+}
+
+/**
  * Creates a GPU-compatible object containing an array of shading parameters.
  * @param {*} flatShadingParameters array of all shading parameters
  * @returns shading parameters uniform buffer object (shader-compatible)
@@ -99,7 +123,7 @@ export function createShadingParametersUniformBlock(flatShadingParameters)
  * @param {*} flatLights array of all lights
  * @returns shading uniform buffer object (shader-compatible)
  */
-export function createShadingUniformBlock(flatShading, flatShadingParameters, flatLights)
+export function createShadingUniformBlock(flatShading, flatColorRamps, flatShadingParameters, flatLights)
 {
   const shd = {
     array: [],
@@ -108,9 +132,9 @@ export function createShadingUniformBlock(flatShading, flatShadingParameters, fl
   for (const shading of flatShading)
   {
     const shadingElement = {
+      color_ramp_index: flatColorRamps.findIndex(fcr => shading.colorRamp === fcr),
       params_index: flatShadingParameters.findIndex(fsp => shading.parameters === fsp),
       light_indices: shading.lights.map(l => flatLights.findIndex(fl => l === fl)),
-      color: shading.color.vec,
       light_count: shading.lights.length,
       model: undefined,
       enabled: undefined,

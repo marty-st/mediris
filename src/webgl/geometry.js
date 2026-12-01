@@ -19,6 +19,7 @@ import * as twgl from 'twgl.js';
 import { vec2, vec3 } from 'gl-matrix';
 import {
   createLightsUniformBlock,
+  createColorRampsUniformBlock,
   createShadingParametersUniformBlock,
   createShadingUniformBlock,
   createTransferFunctionUniformBlock,
@@ -137,12 +138,16 @@ export function createVolumeGeometry(gl, drawInfo, volumeMedia)
             uniforms: createLightsUniformBlock(flatVolumeMedia.lights),
           },
           {
+            info: twgl.createUniformBlockInfo(gl, drawInfo.shadePET.shaderProgramInfo, "ColorRamps"),
+            uniforms: createColorRampsUniformBlock(flatVolumeMedia.cr),
+          },
+          {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadePET.shaderProgramInfo, "ShadingParameters"),
             uniforms: createShadingParametersUniformBlock(flatVolumeMedia.params),
           },
           {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadePET.shaderProgramInfo, "Shadings"),
-            uniforms: createShadingUniformBlock(flatVolumeMedia.shd, flatVolumeMedia.params, flatVolumeMedia.lights),
+            uniforms: createShadingUniformBlock(flatVolumeMedia.shd, flatVolumeMedia.cr, flatVolumeMedia.params, flatVolumeMedia.lights),
           },
           {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadePET.shaderProgramInfo, "VolumeMedia"),
@@ -198,12 +203,16 @@ export function createVolumeGeometry(gl, drawInfo, volumeMedia)
             uniforms: createLightsUniformBlock(flatVolumeMedia.lights),
           },
           {
+            info: twgl.createUniformBlockInfo(gl, drawInfo.shadeShell.shaderProgramInfo, "ColorRamps"),
+            uniforms: createColorRampsUniformBlock(flatVolumeMedia.cr),
+          },
+          {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadeShell.shaderProgramInfo, "ShadingParameters"),
             uniforms: createShadingParametersUniformBlock(flatVolumeMedia.params),
           },
           {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadeShell.shaderProgramInfo, "Shadings"),
-            uniforms: createShadingUniformBlock(flatVolumeMedia.shd, flatVolumeMedia.params, flatVolumeMedia.lights),
+            uniforms: createShadingUniformBlock(flatVolumeMedia.shd, flatVolumeMedia.cr, flatVolumeMedia.params, flatVolumeMedia.lights),
           },
           {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadeShell.shaderProgramInfo, "VolumeMedia"),
@@ -259,12 +268,16 @@ export function createVolumeGeometry(gl, drawInfo, volumeMedia)
             uniforms: createLightsUniformBlock(flatVolumeMedia.lights),
           },
           {
+            info: twgl.createUniformBlockInfo(gl, drawInfo.shadeBone.shaderProgramInfo, "ColorRamps"),
+            uniforms: createColorRampsUniformBlock(flatVolumeMedia.cr),
+          },
+          {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadeBone.shaderProgramInfo, "ShadingParameters"),
             uniforms: createShadingParametersUniformBlock(flatVolumeMedia.params),
           },
           {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadeBone.shaderProgramInfo, "Shadings"),
-            uniforms: createShadingUniformBlock(flatVolumeMedia.shd, flatVolumeMedia.params, flatVolumeMedia.lights),
+            uniforms: createShadingUniformBlock(flatVolumeMedia.shd, flatVolumeMedia.cr, flatVolumeMedia.params, flatVolumeMedia.lights),
           },
           {
             info: twgl.createUniformBlockInfo(gl, drawInfo.shadeBone.shaderProgramInfo, "VolumeMedia"),

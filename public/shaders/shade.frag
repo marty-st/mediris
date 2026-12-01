@@ -12,6 +12,7 @@ precision mediump sampler3D;
 #define MAX_TF_ARRAY_SIZE 3
 #define MAX_LIGHT_ARRAY_SIZE 10
 #define MAX_LIGHT_INDICES 3
+#define MAX_COLOR_RAMP_ARRAY_SIZE 7
 #define MAX_SHADING_ARRAY_SIZE 7
 #define MAX_SHADING_INDICES 3
 // Variable macros
@@ -47,6 +48,13 @@ struct TransferFunctionMedium
 	vec2 interval;
 };
 
+struct ColorRamp
+{
+	vec4 high;
+	vec4 mid;
+	vec4 low;
+};
+
 struct ShadingModelParameters
 {
 	// Stylized shading model
@@ -75,7 +83,7 @@ struct ShadingModelParameters
 struct Shading
 {
 	int light_indices[MAX_LIGHT_INDICES];
-	vec4 color;
+	int color_ramp_index;
 	int params_index;
 	int light_count;
 	int model;
@@ -118,6 +126,11 @@ uniform Lights
 {
 	Light array[MAX_LIGHT_ARRAY_SIZE];
 } lights;
+// Color Ramp array
+uniform ColorRamps
+{
+	ColorRamp array[MAX_COLOR_RAMP_ARRAY_SIZE];
+} cr;
 // Shading Parameters array
 uniform ShadingParameters
 {
@@ -142,8 +155,8 @@ uniform VolumeMedia
 } vm;
 // Volume Media macros
 #define MEDIUM vm.array[vm_index]
-#define SHADING shd.array[MEDIUM.shd_indices[s]]
-#define LIGHT lights.array[shd.array[vm.array[vm_index].shd_indices[s]].light_indices[l]]
+#define SHADING shd.array[MEDIUM.shd_indices[shd_index]]
+#define LIGHT lights.array[shd.array[vm.array[vm_index].shd_indices[shd_index]].light_indices[l_index]]
 #define PARAMS params.array[shd.array[MEDIUM.shd_indices[shd_index]].params_index]
 uniform int u_vm_index;
 // Camera uniforms
@@ -167,7 +180,7 @@ vec4 sample_voxel(vec3 sample_point)
 	return texture(u_volume_texture, uv_coords);
 }
 
-vec3 interpolate_color_ramp(vec4 medium_color, float u)
+vec4 interpolate_color_ramp(int vm_index, int shd_index, float u)
 {
 	if (u < PI_HALF)
 	{
@@ -175,7 +188,7 @@ vec3 interpolate_color_ramp(vec4 medium_color, float u)
 		float t = smoothstep(0.0, PI_HALF, u);
 		// Linear intpl.
 		// float t = u / midpoint;
-		return mix(vec3(1.0), medium_color.rgb, t);
+		return mix(cr.array[SHADING.color_ramp_index].high, cr.array[SHADING.color_ramp_index].mid, t);
 	}
 
 	// u >= PI_HALF
@@ -184,7 +197,7 @@ vec3 interpolate_color_ramp(vec4 medium_color, float u)
 	float t = smoothstep(PI_HALF, PI, u);
 	// Linear intpl.
 	// float t = (u - midpoint) / (PI - midpoint);
-	return mix(medium_color.rgb, vec3(0.0), t);
+	return mix(cr.array[SHADING.color_ramp_index].mid, cr.array[SHADING.color_ramp_index].low, t);
 }
 
 vec3 compute_gradient(vec4 sample_point, float delta)
@@ -459,7 +472,7 @@ float I(int vm_index, int shd_index, float u)
 	return pow(max(PARAMS.u_beta + (1.0 - PARAMS.u_beta) * cos(u), 0.0), PARAMS.u_gamma);
 }
 
-vec4 shade_stylized(int vm_index, int shd_index, vec4 medium_color, vec4 sample_point, vec3 n, vec3 light_position, float light_intensity)
+vec4 shade_stylized(int vm_index, int shd_index, vec4 sample_point, vec3 n, vec3 light_position, float light_intensity)
 {
 	// description:
 	// n 				normal
@@ -504,9 +517,9 @@ vec4 shade_stylized(int vm_index, int shd_index, vec4 medium_color, vec4 sample_
 	// return vec4(light_intensity * medium_color.a * I * mix(vec3(1.0), medium_color.rgb, (PI - u) / PI), I * medium_color.a);
 
 	// CORRECT version with 3-element interpolated color ramp
-	vec3 color = interpolate_color_ramp(medium_color, u);
+	vec4 medium_color = interpolate_color_ramp(vm_index, shd_index, u);
 
-	return vec4(light_intensity * medium_color.a * I * color, I * medium_color.a);
+	return vec4(light_intensity * medium_color.a * I * medium_color.rgb, I * medium_color.a);
 
 	// version without the color ramp
 	// return vec4(light_intensity * medium_color.a * I * medium_color.rgb, I * medium_color.a);
@@ -527,37 +540,25 @@ vec4 shade_stylized(int vm_index, int shd_index, vec4 medium_color, vec4 sample_
 	/*-------------*/
 }
 
-vec4 get_medium_color(int vm_index, int shd_index)
-{
-	switch(u_mode)
-	{
-		case DICOM:
-			return shd.array[vm.array[vm_index].shd_indices[shd_index]].color;
-		case SPHERE_DEBUG:
-			return shd.array[vm.array[vm_index].shd_indices[shd_index]].color; // TODO: index of 1 selected medium
-	}
-}
-
 vec4 shade(int vm_index, vec4 sample_point, vec3 normal)
 {
 	vec4 color = vec4(0.0);
 
 // MEDIUM = vm.array[vm_index]
-	for (int s = 0; s < MEDIUM.shading_count; ++s)
+	for (int shd_index = 0; shd_index < MEDIUM.shading_count; ++shd_index)
 	{
-		// SHADING = shd.array[vm.array[vm_index].shd_indices[s]]
+		// SHADING = shd.array[vm.array[vm_index].shd_indices[shd_index]]
 		if (!SHADING.enabled)
 			continue;
 	
 		int shading_model = SHADING.model;
-		vec4 medium_color = get_medium_color(vm_index, s);
 
 		switch(shading_model)
 		{
 			case STYLIZED:
-				for (int l = 0; l < SHADING.light_count; ++l)
+				for (int l_index = 0; l_index < SHADING.light_count; ++l_index)
 				{
-					// LIGHT = lights.array[shd.array[vm.array[vm_index].shd_indices[s]].light_indices[l]]
+					// LIGHT = lights.array[shd.array[vm.array[vm_index].shd_indices[shd_index]].light_indices[l_index]]
 					if (!LIGHT.enabled)
 						continue;
 
@@ -565,11 +566,11 @@ vec4 shade(int vm_index, vec4 sample_point, vec3 normal)
 					if (LIGHT.camera_relative)
 						light_position = vec3(u_view_inv * vec4(light_position, 1.0));
 
-					color += shade_stylized(vm_index, s, medium_color, sample_point, normal, light_position, LIGHT.intensity);
+					color += shade_stylized(vm_index, shd_index, sample_point, normal, light_position, LIGHT.intensity);
 				}
 				break;
 			case DISNEY:
-				for (int l = 0; l < SHADING.light_count; ++l)
+				for (int l_index = 0; l_index < SHADING.light_count; ++l_index)
 				{
 					if (!LIGHT.enabled)
 						continue;
@@ -578,11 +579,11 @@ vec4 shade(int vm_index, vec4 sample_point, vec3 normal)
 					if (LIGHT.camera_relative)
 						light_position = vec3(u_view_inv * vec4(light_position, 1.0));
 
-					color += vec4(shade_disney(vm_index, s, medium_color, sample_point, normal, light_position, LIGHT.intensity), 1.0);
+					color += vec4(shade_disney(vm_index, shd_index, cr.array[SHADING.color_ramp_index].mid, sample_point, normal, light_position, LIGHT.intensity), 1.0);
 				}
 				break;
 			case BLINN_PHONG:
-				for (int l = 0; l < SHADING.light_count; ++l)
+				for (int l_index = 0; l_index < SHADING.light_count; ++l_index)
 				{
 					if (!LIGHT.enabled)
 						continue;
@@ -591,11 +592,11 @@ vec4 shade(int vm_index, vec4 sample_point, vec3 normal)
 					if (LIGHT.camera_relative)
 						light_position = vec3(u_view_inv * vec4(light_position, 1.0));
 
-					color += vec4(shade_blinn_phong(vm_index, s, medium_color, sample_point, normal, light_position, LIGHT.intensity), 1.0);
+					color += vec4(shade_blinn_phong(vm_index, shd_index, cr.array[SHADING.color_ramp_index].mid, sample_point, normal, light_position, LIGHT.intensity), 1.0);
 				}
 				break;
 			case LAMBERT:
-				for (int l = 0; l < SHADING.light_count; ++l)
+				for (int l_index = 0; l_index < SHADING.light_count; ++l_index)
 				{
 					if (!LIGHT.enabled)
 						continue;
@@ -604,7 +605,7 @@ vec4 shade(int vm_index, vec4 sample_point, vec3 normal)
 					if (LIGHT.camera_relative)
 						light_position = vec3(u_view_inv * vec4(light_position, 1.0));
 
-					color += vec4(shade_lambert(medium_color, normal, light_position, LIGHT.intensity), 1.0);
+					color += vec4(shade_lambert(cr.array[SHADING.color_ramp_index].mid, normal, light_position, LIGHT.intensity), 1.0);
 				}
 				break;
 			case NORMAL:
@@ -655,7 +656,6 @@ vec4 shade_volume(vec3 surface_normal)
 	if (!vm.array[u_vm_index].enabled)
 		return color;
 
-	// vec4 medium_color = get_medium_color(u_vm_index);
 	int medium_channel = vm.array[u_vm_index].channel;
 
 	sample_point.a = float(medium_channel);

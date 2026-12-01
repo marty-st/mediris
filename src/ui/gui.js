@@ -134,19 +134,22 @@ function addShadingModelSelectBinding(index, folder, GUIData)
 
 function addshadingColorBinding(index, folder, GUIData)
 {
-  const shadingColor = GUIData.volumeMedia[GUIData.selectedVolumeMediumKey].shading[index].color;
+  const shadingColor = GUIData.volumeMedia[GUIData.selectedVolumeMediumKey].shading[index].colorRamp;
 
-  folder.addBinding(shadingColor, "obj", {
-    label: "color",
-    color: { type: "float" },
-    picker: "inline",
-    expanded: false,
-  })
-    .on('change', event =>
-    {
-      const { r, g, b, a } = event.value;
-      vec4.set(shadingColor.vec, r, g, b, a);
-    });
+  for (const key of Object.keys(shadingColor))
+  {
+    folder.addBinding(shadingColor[key], "obj", {
+      label: key + "Color",
+      color: { type: "float" },
+      picker: "inline",
+      expanded: false,
+    })
+      .on('change', event =>
+      {
+        const { r, g, b, a } = event.value;
+        vec4.set(shadingColor[key].vec, r, g, b, a);
+      });
+  }
 }
 
 function addShadingModelParametersBindings(index, folder, GUIData)

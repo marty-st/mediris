@@ -22,6 +22,12 @@ const hu = {
 
 };
 
+// Colors definition
+const colors = {
+  white: { r: 1, g: 1, b: 1, a: 1 },
+  black: { r: 0, g: 0, b: 0, a: 1 },
+};
+
 // Transfer Function Definition
 const tf = {
   // air: { interval: hu.air, color: { r: 0, g: 0, b: 0, a: 0 } },
@@ -154,14 +160,22 @@ const volumeMedia = {
     transferFunction: initTransferFunctionProperties(tf.bodyShell),
     shading: [
       {
-        color: initColorProperties(tf.bodyShell.colors.rim),
+        colorRamp: {
+          high: initColorProperties(structuredClone(colors.white)),
+          mid: initColorProperties(tf.bodyShell.colors.rim),
+          low: initColorProperties(structuredClone(colors.black)),
+        },
         lights: initLightsProperties(lights.relativeBackLight),
         model: structuredClone(STYLIZED),
         parameters: structuredClone(shadingModel),
         enabled: { value: true },
       },
       {
-        color: initColorProperties(tf.bodyShell.colors.main),
+        colorRamp: {
+          high: initColorProperties(structuredClone(colors.white)),
+          mid: initColorProperties(tf.bodyShell.colors.main),
+          low: initColorProperties(structuredClone(colors.black)),
+        },
         lights: initLightsProperties(structuredClone(lights.keyLight), structuredClone(lights.fillLight)),
         model: structuredClone(STYLIZED),
         parameters: structuredClone(shadingModel),
@@ -175,21 +189,33 @@ const volumeMedia = {
     transferFunction: initTransferFunctionProperties(tf.pet),
     shading: [
       {
-        color: initColorProperties(tf.pet.colors.main),
+        colorRamp: {
+          high: initColorProperties(structuredClone(colors.white)),
+          mid: initColorProperties(tf.pet.colors.main),
+          low: initColorProperties(structuredClone(colors.black)),
+        },
         lights: initLightsProperties(structuredClone(lights.keyLight)),
         model: structuredClone(STYLIZED),
         parameters: structuredClone(shadingModel),
         enabled: { value: true },
       },
       {
-        color: initColorProperties(tf.pet.colors.accent),
+        colorRamp: {
+          high: initColorProperties(structuredClone(colors.white)),
+          mid: initColorProperties(tf.pet.colors.accent),
+          low: initColorProperties(structuredClone(colors.black)),
+        },
         lights: initLightsProperties(structuredClone(lights.fillLight)),
         model: structuredClone(STYLIZED),
         parameters: structuredClone(shadingModel),
         enabled: { value: true },
       },
       {
-        color: initColorProperties(tf.pet.colors.rim),
+        colorRamp: {
+          high: initColorProperties(structuredClone(colors.white)),
+          mid: initColorProperties(tf.pet.colors.rim),
+          low: initColorProperties(structuredClone(colors.black)),
+        },
         lights: initLightsProperties(structuredClone(lights.relativeBackLight)),
         model: structuredClone(STYLIZED),
         parameters: structuredClone(shadingModel),
@@ -203,14 +229,22 @@ const volumeMedia = {
     transferFunction: initTransferFunctionProperties(tf.boneCortical),
     shading: [
       {
-        color: initColorProperties(tf.boneCortical.colors.rim),
+        colorRamp: {
+          high: initColorProperties(structuredClone(colors.white)),
+          mid: initColorProperties(tf.boneCortical.colors.rim),
+          low: initColorProperties(structuredClone(colors.black)),
+        },
         lights: initLightsProperties(structuredClone(lights.relativeBackLight)),
         model: structuredClone(STYLIZED),
         parameters: structuredClone(shadingModel),
         enabled: { value: true },
       },
       {
-        color: initColorProperties(tf.boneCortical.colors.main),
+        colorRamp: {
+          high: initColorProperties(structuredClone(colors.white)),
+          mid: initColorProperties(tf.boneCortical.colors.main),
+          low: initColorProperties(structuredClone(colors.black)),
+        },
         lights: initLightsProperties(structuredClone(lights.keyLight), structuredClone(lights.fillLight)),
         model: structuredClone(STYLIZED),
         parameters: structuredClone(shadingModel),
