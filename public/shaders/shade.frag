@@ -6,6 +6,7 @@ precision mediump sampler3D;
 /* ------------------------- */
 // Math
 #define PI 3.14159265358979323846
+#define PI_HALF PI * 0.5
 #define UP_VECTOR vec3(0.0, 1.0, 0.0)
 // Array size
 #define MAX_TF_ARRAY_SIZE 3
@@ -164,6 +165,26 @@ vec4 sample_voxel(vec3 sample_point)
 	uv_coords.y = 1.0 - uv_coords.y;
 
 	return texture(u_volume_texture, uv_coords);
+}
+
+vec3 interpolate_color_ramp(vec4 medium_color, float u)
+{
+	if (u < PI_HALF)
+	{
+		// Hermit intpl. 
+		float t = smoothstep(0.0, PI_HALF, u);
+		// Linear intpl.
+		// float t = u / midpoint;
+		return mix(vec3(1.0), medium_color.rgb, t);
+	}
+
+	// u >= PI_HALF
+
+	// Hermit intpl. 
+	float t = smoothstep(PI_HALF, PI, u);
+	// Linear intpl.
+	// float t = (u - midpoint) / (PI - midpoint);
+	return mix(medium_color.rgb, vec3(0.0), t);
 }
 
 vec3 compute_gradient(vec4 sample_point, float delta)
@@ -468,7 +489,6 @@ vec4 shade_stylized(int vm_index, int shd_index, vec4 medium_color, vec4 sample_
 
 	// TODO: use a color ramp
 	// NOTE: possible to use color ramps for concave/convex transitions
-	// PI - u / PI is a fake color ramp
 	// NOTE: use alpha = I for layering
 	// NOTE: rgb MUST be multiplied with I for "premultiplied alpha"
 	//			 otherwise it would have to be dealt with during blending
@@ -478,12 +498,15 @@ vec4 shade_stylized(int vm_index, int shd_index, vec4 medium_color, vec4 sample_
 	/*-----------------------------------------*/
 
 	/* Medium alpha affects intensity */
-	// CORRECT version with faked color ramp
-	// RAMP: white (strongest response, aka u = 0) -> medium_color (smallest response)
-	// return vec4(light_intensity * medium_color.a * I * mix(vec3(1.0), medium_color.rgb, u / PI), I * medium_color.a);
-	// INCORRECT version with faked color ramp
+
+	// INCORRECT version with 2-element interpolated color ramp
 	// RAMP: medium_color (strongest response, aka u = 0) -> white (smallest response)
-	return vec4(light_intensity * medium_color.a * I * mix(vec3(1.0), medium_color.rgb, (PI - u) / PI), I * medium_color.a);
+	// return vec4(light_intensity * medium_color.a * I * mix(vec3(1.0), medium_color.rgb, (PI - u) / PI), I * medium_color.a);
+
+	// CORRECT version with 3-element interpolated color ramp
+	vec3 color = interpolate_color_ramp(medium_color, u);
+
+	return vec4(light_intensity * medium_color.a * I * color, I * medium_color.a);
 
 	// version without the color ramp
 	// return vec4(light_intensity * medium_color.a * I * medium_color.rgb, I * medium_color.a);
