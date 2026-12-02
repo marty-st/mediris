@@ -26,6 +26,8 @@ const hu = {
 const colors = {
   white: { r: 1, g: 1, b: 1, a: 1 },
   black: { r: 0, g: 0, b: 0, a: 1 },
+  lightGray: { r: 0.69, g: 0.69, b: 0.69, a: 1.00 },
+  gray: { r: 0.43, g: 0.43, b: 0.43, a: 1.00 },
 };
 
 // Transfer Function Definition
@@ -40,7 +42,7 @@ const tf = {
   boneCortical: {
     interval: hu.boneCortical,
     colors: {
-      rim: { r: 0.00, g: 0.34, b: 0.97, a: 1.00 },
+      rim: { r: 0.28, g: 0.53, b: 1.00, a: 1.00 },
       main: { r: 0.88, g: 0.88, b: 0.88, a: 1.00 },
     },
     options: {
@@ -163,7 +165,7 @@ const volumeMedia = {
         colorRamp: {
           high: initColorProperties(structuredClone(colors.white)),
           mid: initColorProperties(tf.bodyShell.colors.rim),
-          low: initColorProperties(structuredClone(colors.black)),
+          low: initColorProperties(structuredClone(colors.white)),
         },
         lights: initLightsProperties(lights.relativeBackLight),
         model: structuredClone(STYLIZED),
@@ -190,7 +192,7 @@ const volumeMedia = {
     shading: [
       {
         colorRamp: {
-          high: initColorProperties(structuredClone(colors.white)),
+          high: initColorProperties(structuredClone(tf.pet.colors.main)),
           mid: initColorProperties(tf.pet.colors.main),
           low: initColorProperties(structuredClone(colors.black)),
         },
@@ -214,7 +216,7 @@ const volumeMedia = {
         colorRamp: {
           high: initColorProperties(structuredClone(colors.white)),
           mid: initColorProperties(tf.pet.colors.rim),
-          low: initColorProperties(structuredClone(colors.black)),
+          low: initColorProperties(structuredClone(colors.white)),
         },
         lights: initLightsProperties(structuredClone(lights.relativeBackLight)),
         model: structuredClone(STYLIZED),
@@ -230,9 +232,9 @@ const volumeMedia = {
     shading: [
       {
         colorRamp: {
-          high: initColorProperties(structuredClone(colors.white)),
+          high: initColorProperties(structuredClone(colors.lightGray)),
           mid: initColorProperties(tf.boneCortical.colors.rim),
-          low: initColorProperties(structuredClone(colors.black)),
+          low: initColorProperties(structuredClone(colors.gray)),
         },
         lights: initLightsProperties(structuredClone(lights.relativeBackLight)),
         model: structuredClone(STYLIZED),
@@ -253,9 +255,8 @@ const volumeMedia = {
     ],
   },
 };
-
-volumeMedia.bone.shading[0].parameters.stylized.u_tau.value = 0.68;
-volumeMedia.pet.shading[0].parameters.stylized.u_tau.value = 1.0;
+volumeMedia.bone.shading[0].parameters.stylized.u_tau.value = 0.60;
+volumeMedia.pet.shading[0].parameters.stylized.u_tau.value = 0.0;
 
 // Application time keeping
 const time = {
